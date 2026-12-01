@@ -779,8 +779,38 @@ tbody tr[style*="background:var("] td{background:transparent}
     <!-- 수익률 -->
     <sc-if value="{{ show3 }}" hint-placeholder-val="{{ false }}">
       <div style="padding:20px;background:var(--schemes-surface);box-shadow:var(--elevation-1);border-radius:var(--radius-md);box-sizing:border-box">
+        <div class="type-title-medium">같은 날, 같은 돈을 넣었다면</div>
+        <div class="type-body-small" style="color:var(--text-muted);margin-top:2px;text-wrap:pretty">{{ smFrom }} 첫 입금부터 오늘까지, 실제 입출금 {{ smN }}건을 <b>같은 날 같은 금액</b>으로 다른 곳에 넣었다고 가정해 <b>실제 손익(원)</b>끼리 비교합니다. 순입금 {{ smDepFmt }}원 · 기간 선택과 무관.</div>
+        <sc-if value="{{ smHead }}" hint-placeholder-val="{{ true }}"><div class="type-title-small" style="margin-top:12px">{{ smHead }}</div></sc-if>
+        <div style="overflow-x:auto;margin-top:12px;border-radius:var(--radius-sm);border:1px solid var(--border)">
+          <table style="width:100%;min-width:620px;border-collapse:collapse;font-variant-numeric:tabular-nums" class="type-body-medium">
+            <thead>
+              <tr class="type-label-large" style="background:var(--schemes-surface-container);text-align:right">
+                <th style="text-align:left;padding:10px 14px;font-weight:500">어디에 넣었다면</th>
+                <th style="white-space:nowrap;padding:10px 12px;font-weight:500">지금 평가금</th>
+                <th style="white-space:nowrap;padding:10px 12px;font-weight:500">손익</th>
+                <th style="white-space:nowrap;padding:10px 12px;font-weight:500">손익 ÷ 순입금</th>
+                <th style="white-space:nowrap;padding:10px 14px;font-weight:500">우리와 차이</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ smRows }}" as="r" hint-placeholder-count="4">
+                <tr style="text-align:right;background:{{ r.bg }}">
+                  <td style="text-align:left;padding:10px 14px;border-top:1px solid var(--border)"><div style="font-weight:{{ r.weight }}">{{ r.name }}</div><div class="type-label-small" style="color:var(--text-muted)">{{ r.sub }}</div></td>
+                  <td style="padding:10px 12px;border-top:1px solid var(--border);font-weight:{{ r.weight }}">{{ r.valueFmt }}</td>
+                  <td style="padding:10px 12px;border-top:1px solid var(--border);font-weight:600;color:{{ r.pnlColor }}">{{ r.pnlFmt }}</td>
+                  <td style="padding:10px 12px;border-top:1px solid var(--border);color:{{ r.pnlColor }}">{{ r.rateFmt }}</td>
+                  <td style="padding:10px 14px;border-top:1px solid var(--border);white-space:nowrap;color:{{ r.diffColor }}">{{ r.diffFmt }}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div class="type-body-small" style="color:var(--text-muted);margin-top:8px;text-wrap:pretty">정책 BM과의 차이 = 우리가 목표 비중에서 벗어나 운용한 효과(분할 매수·현금 대기·리밸런싱 시점). S&amp;P·코스피는 배당을 빼고 계산해 실제보다 조금 불리합니다. {{ smNote }}</div>
+      </div>
+      <div style="padding:20px;background:var(--schemes-surface);box-shadow:var(--elevation-1);border-radius:var(--radius-md);box-sizing:border-box">
         <div style="min-width:0">
-          <div class="type-title-medium">우리 투자 방법은 괜찮은가</div>
+          <div class="type-title-medium">우리 투자 방법은 괜찮은가 <span class="type-label-medium" style="color:var(--text-muted);font-weight:400">· 입금 시점 제외 비교</span></div>
           <div class="type-body-small" style="color:var(--text-muted);margin-top:2px;text-wrap:pretty">실제 손익이 아니라 <b>계획(정책 BM)</b>을 글로벌 자산배분 펀드·지수와 같은 조건에서 비교합니다 — 모두 {{ benchFrom }}에 100을 넣고 추가 입금 없이 {{ benchTo }}까지 · 원화 환산. 실제 손익은 홈.</div>
         </div>
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:14px;padding:10px 14px;background:var(--schemes-surface-container-low);border-radius:var(--radius-sm)">
@@ -974,10 +1004,11 @@ tbody tr[style*="background:var("] td{background:transparent}
                   <span class="type-body-medium" style="font-weight:500;display:inline-flex;align-items:center;gap:6px">{{ r.date }}<sc-if value="{{ r.auto }}" hint-placeholder-val="{{ false }}"><span class="type-label-small" style="padding:1px 6px;border-radius:var(--radius-full);background:var(--schemes-surface-container-high);color:var(--text-muted)">{{ r.srcLabel }}</span></sc-if></span>
                   <span class="type-label-medium" style="padding:3px 9px;border-radius:var(--radius-full);background:{{ r.retBg }};color:{{ r.retFg }}">{{ r.retFmt }}</span>
                 </div>
-                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px" class="type-body-small">
-                  <div><div style="color:var(--text-muted)">납입</div><div class="type-body-medium" style="font-weight:500;color:var(--schemes-primary)">{{ r.depositFmt }}</div></div>
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px" class="type-body-small">
                   <div><div style="color:var(--text-muted)">계좌잔고</div><div class="type-body-medium" style="font-weight:500">{{ r.balanceFmt }}</div></div>
-                  <div><div style="color:var(--text-muted)">기준가</div><div class="type-body-medium" style="font-weight:500">{{ r.navFmt }}</div></div>
+                  <div><div style="color:var(--text-muted)">누적 손익</div><div class="type-body-medium" style="font-weight:600;color:{{ r.cumPnlColor }}">{{ r.cumPnlFmt }}</div></div>
+                  <div><div style="color:var(--text-muted)">납입</div><div class="type-body-medium" style="font-weight:500;color:var(--schemes-primary)">{{ r.depositFmt }}</div></div>
+                  <div><div style="color:var(--text-muted)">운용 지수 (입금 제외)</div><div class="type-body-medium" style="color:var(--text-muted)">{{ r.navFmt }}</div></div>
                 </div>
               </div>
             </sc-for>
@@ -985,14 +1016,15 @@ tbody tr[style*="background:var("] td{background:transparent}
         </sc-if>
         <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
         <div style="overflow-x:auto;border-radius:var(--radius-sm);border:1px solid var(--border)">
-          <table style="width:100%;min-width:760px;border-collapse:collapse;font-variant-numeric:tabular-nums" class="type-body-medium">
+          <table style="width:100%;min-width:900px;border-collapse:collapse;font-variant-numeric:tabular-nums" class="type-body-medium">
             <thead>
               <tr class="type-label-large" style="background:var(--schemes-surface-container);text-align:right">
                 <th style="white-space:nowrap;text-align:left;padding:12px 14px;font-weight:500">일자</th>
                 <th style="white-space:nowrap;padding:12px 14px;font-weight:500">납입</th>
                 <th style="white-space:nowrap;padding:12px 14px;font-weight:500">계좌잔고</th>
+                <th style="white-space:nowrap;padding:12px 14px;font-weight:500">누적 손익<div class="type-label-small" style="color:var(--text-muted);font-weight:400">잔고 − 누적 순입금</div></th>
                 <th style="white-space:nowrap;padding:12px 14px;font-weight:500">기간수익률</th>
-                <th style="white-space:nowrap;padding:12px 14px;font-weight:500">기준가</th>
+                <th style="white-space:nowrap;padding:12px 14px;font-weight:500;color:var(--text-muted)">운용 지수<div class="type-label-small" style="font-weight:400">입금 제외 · 시작=100</div></th>
                 <th style="white-space:nowrap;padding:12px 14px;font-weight:500">S&amp;P 500</th>
                 <th style="white-space:nowrap;padding:12px 14px;font-weight:500">코스피</th>
                 <th style="white-space:nowrap;padding:12px 14px;width:48px"></th>
@@ -1004,8 +1036,9 @@ tbody tr[style*="background:var("] td{background:transparent}
                   <td style="text-align:left;padding:10px 14px;border-top:1px solid var(--border);font-weight:500;white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap">{{ r.date }}<sc-if value="{{ r.auto }}" hint-placeholder-val="{{ false }}"><span class="type-label-small" style="padding:1px 6px;border-radius:var(--radius-full);background:var(--schemes-surface-container-high);color:var(--text-muted);font-weight:500;white-space:nowrap">{{ r.srcLabel }}</span></sc-if></span></td>
                   <td style="padding:10px 14px;border-top:1px solid var(--border);color:var(--schemes-primary);font-weight:500">{{ r.depositFmt }}</td>
                   <td style="padding:10px 14px;border-top:1px solid var(--border)">{{ r.balanceFmt }}</td>
+                  <td style="padding:10px 14px;border-top:1px solid var(--border);font-weight:600;color:{{ r.cumPnlColor }}">{{ r.cumPnlFmt }}</td>
                   <td style="padding:10px 14px;border-top:1px solid var(--border)"><span class="type-label-medium" style="padding:3px 9px;border-radius:var(--radius-full);background:{{ r.retBg }};color:{{ r.retFg }}">{{ r.retFmt }}</span></td>
-                  <td style="padding:10px 14px;border-top:1px solid var(--border);font-weight:500">{{ r.navFmt }}</td>
+                  <td style="padding:10px 14px;border-top:1px solid var(--border);color:var(--text-muted)">{{ r.navFmt }}</td>
                   <td style="padding:10px 14px;border-top:1px solid var(--border);color:var(--text-muted)">{{ r.sp }}</td>
                   <td style="padding:10px 14px;border-top:1px solid var(--border);color:var(--text-muted)">{{ r.kospi }}</td>
                   <td style="padding:4px 8px;border-top:1px solid var(--border);width:48px"><sc-if value="{{ r.manual }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="OctudDesignSystem_46f0ba.IconButton" icon="Delete" size="s" aria-label="삭제" on-click="{{ r.remove }}" hint-size="32px,32px"></x-import></sc-if></td>
@@ -1015,7 +1048,7 @@ tbody tr[style*="background:var("] td{background:transparent}
                 <td style="padding:8px 8px"><input type="date" value="{{ nd.date }}" onChange="{{ nd.setDate }}" style="height:36px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius-xs);background:var(--schemes-surface);color:var(--schemes-on-surface);font-size:14px"></td>
                 <td style="padding:8px"><input type="number" value="{{ nd.deposit }}" onChange="{{ nd.setDeposit }}" placeholder="0" style="width:120px;height:36px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius-xs);text-align:right;background:var(--schemes-surface);color:var(--schemes-on-surface)"></td>
                 <td style="padding:8px"><input type="number" value="{{ nd.balance }}" onChange="{{ nd.setBalance }}" placeholder="잔고" style="width:130px;height:36px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius-xs);text-align:right;background:var(--schemes-surface);color:var(--schemes-on-surface)"></td>
-                <td colspan="4" style="padding:8px;color:var(--schemes-on-primary-container)" class="type-label-medium">수익률·기준가·지수 자동계산</td>
+                <td colspan="5" style="padding:8px;color:var(--schemes-on-primary-container)" class="type-label-medium">손익·수익률·운용 지수·지수 자동계산</td>
                 <td style="padding:4px 8px"><x-import component-from-global-scope="OctudDesignSystem_46f0ba.IconButton" icon="Add" variant="filled" size="s" aria-label="행 추가" on-click="{{ nd.add }}" hint-size="32px,32px"></x-import></td>
               </tr>
             </tbody>
@@ -2176,6 +2209,7 @@ class Component extends DCLogic {
     const preRows = merged.filter(r => r.pre).map(r => ({ date:r.date, deposit:r.deposit, balance:r.balance, sp:0, kospi:0, auto:true, pre:true })), nPre = preRows.length;
     const tableSrc = [...preRows, ...s.twr, ...autoRows];
     const rowAt = new Map(mergedRows.map(r => [r.date, r]));
+    let cumRun = 0; // 누적 순입금 (거래내역 입출금이 없으면 첫 행 잔고 + 이후 납입)
     const twrRows = tableSrc.map((r0,i) => {
       const mr = rowAt.get(r0.date), prev = tableSrc[i-1], pm = prev ? rowAt.get(prev.date) : null;
       let r = { ...r0, deposit: flows.length ? flowsBetween(i ? tableSrc[i-1].date : '0000', r0.date) : r0.deposit, balance: mr ? mr.balance : r0.balance };
@@ -2184,7 +2218,9 @@ class Component extends DCLogic {
       const b = bench(r); r = { ...r, sp: b.sp, kospi: b.kospi };
       spNav = r.sp && firstSp ? r.sp/firstSp*100 : spNav;
       kNav = r.kospi && firstK ? r.kospi/firstK*100 : kNav;
-      return { date:r.date, auto: !!r0.auto, manual: !r0.auto, srcLabel: r0.pre ? '입금' : r0.live ? '실시간' : r0.auto ? '자동' : '', depositFmt: r.deposit? '+'+won(r.deposit) : '—', balanceFmt: won(r.balance), retFmt: prev? spct(ret,2) : '시작',
+      cumRun = flows.length ? flowsBetween('0000', r.date) : (i ? cumRun + (r.deposit||0) : r.balance);
+      const cumPnl = r.balance - cumRun;
+      return { date:r.date, cumPnl, cumPnlFmt: (cumPnl >= 0 ? '+' : '-') + won(Math.abs(cumPnl)), cumPnlColor: Math.round(cumPnl) === 0 ? 'var(--text-muted)' : cumPnl > 0 ? GAIN : LOSS, cumInFmt: won(cumRun), auto: !!r0.auto, manual: !r0.auto, srcLabel: r0.pre ? '입금' : r0.live ? '실시간' : r0.auto ? '자동' : '', depositFmt: r.deposit? '+'+won(r.deposit) : '—', balanceFmt: won(r.balance), retFmt: prev? spct(ret,2) : '시작',
         retBg: !prev ? 'var(--schemes-surface-container-high)' : ret>=0 ? GAIN_BG : LOSS_BG, retFg: !prev ? 'var(--text-muted)' : ret>=0 ? GAIN : LOSS,
         navFmt: nav.toFixed(2), nav, spNav, kNav, sp: r.sp? Math.round(r.sp).toLocaleString() : '—', kospi: r.kospi? Math.round(r.kospi).toLocaleString() : '—',
         remove: r0.auto ? null : () => { if(!confirm(`${r.date} 행을 삭제할까요?`)) return; this.persist({ twr: this.state.twr.filter((_,j)=>j!==i-nPre) }, `입금/잔고 행 삭제 ${r.date}`); this.toast('행을 삭제했습니다.'); } };
@@ -2342,6 +2378,33 @@ class Component extends DCLogic {
       return { dates, n, ...A0, peakDate: dates[A0.peakI], ddDays: dayN(dates[n]) - dayN(dates[A0.peakI]), cum, years, ann: years >= 1 ? Math.pow(1 + cum, 1 / years) - 1 : null, se: years > 0 ? vol / Math.sqrt(years) : null,
         pol: P.pol, polAnn: P.pol && years >= 1 ? Math.pow(P.pol[n] / P.pol[0], 1 / years) - 1 : null, polDd: PD ? PD.dd : null, polMdd: PD ? PD.mdd : null, grp, winLabel: inDd ? fmtD(dates[A0.peakI]) + ' 계좌 고점 이후' : '최근 1개월' };
     })();
+    // 같은 날 같은 돈 — 실제 입출금(날짜·금액) 그대로 다른 곳에 넣었다면 지금 얼마인가. 전체 기간 고정 · 원화 · 홈 투자손익과 같은 기준(순자산 − 순입금)
+    const sm = (() => { try {
+      const fl = flows.filter(f => f.amount).slice().sort((a, b) => a.date.localeCompare(b.date));
+      if (!fl.length) return { smRows: [], smReady: false, smHead: '', smFrom: '—', smDepFmt: '0', smN: 0, smNote: '입출금 기록이 없어 계산할 수 없습니다 — 거래내역 CSV를 올려 주세요.' };
+      const dep = fl.reduce((t, f) => t + f.amount, 0);
+      const at = (m, d) => { const ks = Object.keys(m || {}).sort(); if (!ks.length) return 0; let v = 0; for (const k of ks) { if (k <= d) v = Number(m[k]); else break; } if (!v && ks[0] <= new Date(Date.parse(d + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10)) v = Number(m[ks[0]]); return v; };
+      const lastOf = m => Object.keys(m || {}).sort().pop() || '';
+      const spKrw = d => { const p = at(spMap, d), fx = hasFx ? fxAt(d) : 1; return p && fx ? p * fx : 0; };
+      const polAt = cp && cp.pol ? (d => { let j = 0; for (let i = 0; i < cp.dates.length && cp.dates[i] <= d; i++) j = i; return cp.pol[j]; }) : null;
+      const sim = (val, endD) => { if (!val) return null; let u = 0; for (const f of fl) { const v = val(f.date); if (!(v > 0)) return null; u += f.amount / v; } const vEnd = val(endD); if (!(vEnd > 0)) return null; const value = u * vEnd; return { value, pnl: value - dep }; };
+      const ours = { value: net, pnl: net - dep };
+      const spEnd = lastOf(spMap), kEnd = lastOf(kMap), polEnd = cp && cp.dates ? cp.dates[cp.n] : '';
+      const alts = [
+        { key: 'ours', name: '우리 계좌', sub: '실제', r: ours },
+        { key: 'policy', name: '정책 BM', sub: '목표 비중 그대로 · 월 리밸런싱 · 분배금 포함', r: polAt ? sim(polAt, polEnd) : null },
+        { key: 'sp', name: 'S&P 500', sub: hasFx ? '원화 환산 · 가격지수(배당 제외)' : '달러 기준 · 가격지수', r: Object.keys(spMap).length ? sim(spKrw, spEnd) : null },
+        { key: 'k', name: '코스피', sub: '가격지수(배당 제외)', r: Object.keys(kMap).length ? sim(d => at(kMap, d), kEnd) : null },
+      ];
+      const smRows = alts.map(a => { const r = a.r, diff = r && a.key !== 'ours' ? ours.pnl - r.pnl : null;
+        return { name: a.name, sub: r ? a.sub : a.sub + ' · 데이터 대기', ours: a.key === 'ours', weight: a.key === 'ours' ? 700 : 400, bg: a.key === 'ours' ? 'var(--schemes-surface-container-low)' : 'transparent',
+          valueFmt: r ? won(r.value) : '—', pnlFmt: r ? (r.pnl >= 0 ? '+' : '-') + won(Math.abs(r.pnl)) : '—', pnlColor: !r ? 'var(--text-muted)' : r.pnl >= 0 ? GAIN : LOSS,
+          rateFmt: r && dep > 0 ? spct(r.pnl / dep, 1) : '—', diffFmt: a.key === 'ours' ? '기준' : diff == null ? '—' : (diff >= 0 ? '우리가 +' : '우리가 -') + won(Math.abs(diff)), diffColor: diff == null ? 'var(--text-muted)' : diff >= 0 ? GAIN : LOSS }; });
+      const best = alts.filter(a => a.key !== 'ours' && a.r).sort((a, b) => b.r.pnl - a.r.pnl)[0];
+      const smHead = best ? (ours.pnl >= best.r.pnl ? '비교 대상 모두보다 우리 계좌가 나았습니다' : `같은 돈을 ${best.name}에 넣었다면 ${(best.r.pnl - ours.pnl) >= 1e8 ? ((best.r.pnl - ours.pnl) / 1e8).toFixed(2) + '억' : Math.round((best.r.pnl - ours.pnl) / 1e4).toLocaleString('ko-KR') + '만'} 원 더 벌었습니다`) : '';
+      return { smRows, smReady: true, smHead, smFrom: fmtD(fl[0].date), smDepFmt: won(dep), smN: fl.length,
+        smNote: '지수 기준일 S&P ' + (spEnd ? fmtD(spEnd) : '—') + ' · 코스피 ' + (kEnd ? fmtD(kEnd) : '—') + ' · 정책 BM ' + (polEnd ? fmtD(polEnd) : '—') + ' (미국은 하루 늦게 반영). 세전 · 수수료 제외.' };
+    } catch (e) { console.warn('같은 돈 비교 계산 실패', e); return { smRows: [], smReady: false, smHead: '', smFrom: '—', smDepFmt: '0', smN: 0, smNote: '계산 중 오류 — 새로고침 후에도 같으면 알려 주세요.' }; } })();
     // 결정 기록 — 기록일 수정종가 대비 최근 종가로 한 일(a) vs 대안(b) 바스켓 수익률 (코드별 비중, CASH = 예수금 0%)
     const DEC_KIND = { rebal: '리밸런싱', hold: '유지', propose: '비중 변경 제안', etc: '기타' };
     const pxOn = (code, d) => { const m = s.closes?.[code]; if (!m) return null; if (m[d] != null) return Number(m[d]); let bd = '', v = null; for (const k in m) if (k <= d && k > bd) { bd = k; v = Number(m[k]); } return v; };
@@ -2871,7 +2934,7 @@ class Component extends DCLogic {
       applyRebalance: () => { const doneList = checklist.filter(c=>s.done[c.code]); if(!doneList.length){ this.toast('완료 체크된 종목이 없습니다.'); return; } if(!confirm(`${doneList.length}개 종목의 보유량을 목표주식수로 반영하고 예수금을 현재가 기준으로 추정해 바꿀까요?` + (mode === 'cash' ? '' : '\n마지막 리밸런싱일도 오늘로 바뀝니다.'))) return; const arr = s.assets.map((a,i)=> s.done[a.code] ? {...a, held: checklist[i].tq} : a); const sp = s.splitPlan && s.splitPlan.total > 0 && mode === 'cash' && s.extraCash > 0 ? (() => { const d = (s.splitPlan.done || 0) + 1; return d >= 3 ? null : { ...s.splitPlan, done: d }; })() : s.splitPlan; const dCash = doneList.reduce((t,c) => t - c.diff*(s.assets.find(a=>a.code===c.code)?.price||0), 0); const patch = { assets: arr, cash: Math.round((s.cash||0) + dCash), done:{}, extraCash:0, splitPlan: sp }; if (mode !== 'cash') patch.lastRebalance = todayStr; /* 납입만 배분은 정기 리밸런싱 기준일을 바꾸지 않음 */ this.persist(patch, `리밸런싱 체결 반영 (${doneList.length}종목)` + (sp !== s.splitPlan ? ' · 분할 ' + ((sp && sp.done) || 3) + '/3' : '')); this.toast('보유량과 예수금(현재가 기준 추정)을 바꿨습니다. 매매가 끝나면 거래내역 CSV로 실제 값을 맞추세요.'); },
       twrRows, navPath: pathOf('nav'), navExPath: pathOf('navEx'), policyPath: pathOf('policy'), prpfxPath: pathOf('PRPFX'), allwPath: pathOf('ALLW'), aorPath: pathOf('AOR'), spPath: pathOf('sp'), kospiPath: pathOf('k'), bTicks, hasBench: !!(k0 || sp0), benchRows: benchRows.map(r => ({ ...r, mVal: r[bmK], mColor: bmK === 'ret' ? r.retColor : 'inherit' })), benchFoot,
       benchMetrics: BENCH_METRICS.map(([k, label]) => ({ label, pick: () => this.setState(st => ({ benchMetric: k, tip: BENCH_METRICS.some(m => m[0] === st.tip) ? k : st.tip })), bg: k === bmK ? 'var(--schemes-on-surface)' : 'transparent', fg: k === bmK ? 'var(--schemes-surface)' : 'var(--text-muted)' })),
-      benchMCaption: riskOk || bmK === 'ret' ? bmCur[2] : '3개월 미만 구간은 생략', benchMLabel: bmCur[1], benchMTip: tipOf(bmK), ...diag, ...ver, ...lv, ...adv, tip: Object.fromEntries(['ret','vol','mdd','sharpe','sortino','s1','s2','s3'].map(k => [k, tipOf(k)])), rfFmt: pct(rfAnn, 1) + (bm.rf ? '' : ' (가정)'), diagIcon: s.diagOpen ? 'KeyboardArrowUp' : 'KeyboardArrowDown',
+      benchMCaption: riskOk || bmK === 'ret' ? bmCur[2] : '3개월 미만 구간은 생략', benchMLabel: bmCur[1], benchMTip: tipOf(bmK), ...diag, ...ver, ...lv, ...sm, ...adv, tip: Object.fromEntries(['ret','vol','mdd','sharpe','sortino','s1','s2','s3'].map(k => [k, tipOf(k)])), rfFmt: pct(rfAnn, 1) + (bm.rf ? '' : ' (가정)'), diagIcon: s.diagOpen ? 'KeyboardArrowUp' : 'KeyboardArrowDown',
       benchCols: s.isMobile ? 'repeat(5,minmax(0,1fr))' : 'minmax(0,1fr) repeat(5,minmax(44px,auto))', benchGap: s.isMobile ? '4px' : '8px', benchNameSpan: s.isMobile ? '1 / -1' : 'auto', benchHdrNameDisp: s.isMobile ? 'none' : 'block', retGuideRef: this.retGuideRef, retGuideOpen: !!s.retGuideOpen, retGuideIcon: s.retGuideOpen ? 'KeyboardArrowUp' : 'KeyboardArrowDown', toggleRetGuide: () => this.setState(st => ({ retGuideOpen: !st.retGuideOpen })), openRetGuide: () => this.openRetGuide(), retCalcOpen: !!s.retCalcOpen, retCalcIcon: s.retCalcOpen ? 'KeyboardArrowUp' : 'KeyboardArrowDown', toggleRetCalc: () => this.setState(st => ({ retCalcOpen: !st.retCalcOpen })), verOpen: !!s.verOpen, toggleVer: () => this.setState(st => ({ verOpen: !st.verOpen })), diagOpen: !!s.diagOpen, diagAsOf: fmtD(todayStr), toggleDiag: () => this.setState(st => ({ diagOpen: !st.diagOpen, period: st.diagOpen ? st.period : 'all' })),
       bEnds: spreadEnds(vis.map(b => ({ yv: bpy(b.n[b.n.length-1]), label: b.n[b.n.length-1].toFixed(1), color: b.color }))),
       homeHelpOpen: !!s.homeHelp, toggleHomeHelp: () => this.setState(st => ({ homeHelp: !st.homeHelp })), homeHelpBg: s.homeHelp ? 'var(--schemes-on-surface)' : 'var(--schemes-surface-container-high)', homeHelpFg: s.homeHelp ? 'var(--schemes-surface)' : 'var(--schemes-on-surface-variant)',
