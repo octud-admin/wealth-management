@@ -8,12 +8,13 @@
 - `lib/alerts.js` — 알림 조건 판정 · 발송 (텔레그램 / 슬랙 / 메일) · 월간 나침반 요약
 - `lib/long.js` — 20년 재현용 장기 데이터 (Yahoo 월봉 · FRED 환율·금리 · 네이버 월봉)
 - `public/` — 디자인 시스템·폰트·로고·런타임(support.js) 정적 파일 (변경 거의 없음)
-- `vercel.json` — `/` → `/api/page` 리라이트, 매일 16:30 KST 스냅샷 Cron (스냅샷 뒤 알림 점검), 함수 최대 30초
+- `vercel.json` — `/` = `public/index.html`(no-cache), 매일 16:30 KST 스냅샷 Cron (스냅샷 뒤 알림 점검), 함수 최대 30초
 
-## 대시보드 화면 업데이트 방식
-대시보드 HTML은 GitHub가 아니라 **Redis(`page:html`)에 저장**되어 `/`에서 서빙됩니다.
-디자인 도구에서 `PUT /api/page {html}` 로 게시하면 **즉시 반영** — GitHub 커밋·재배포 불필요.
-GitHub 업로드가 필요한 경우는 `api/`, `lib/`, `public/`(디자인 시스템), `vercel.json` 변경 시뿐.
+## 대시보드 화면 업데이트 방식 (2026-12-01 변경)
+대시보드 화면 = **`server/public/index.html`** (정적 파일, `/`에서 바로 서빙). 수정은 이 파일을 GitHub에 커밋 → Vercel 자동 배포(약 1분) → 반영.
+- Claude가 대시보드 프로젝트에서 고친 `Investment Dashboard.dc.html`을 그대로 `server/public/index.html`로 복사해 커밋합니다. 비밀번호·토큰 불필요.
+- 예전 방식(`PUT /api/page` → Redis `page:html`)은 더 이상 `/`에 쓰이지 않습니다. `api/page.js`는 함수 개수(12개) 유지를 위해 남겨 둠 — `/api/page`로 열면 마지막으로 PUT한 옛 화면이 나오니 쓰지 마세요.
+- 실제 공개 범위는 예전과 같음: 화면 파일은 로그인 없이 누구나 받을 수 있으므로 실제 수치를 코드 기본값으로 넣지 않습니다.
 
 ## 최초 설치 (완료됨)
 1. GitHub `octud-admin/wealth-management` 에 프로젝트 푸시
@@ -48,7 +49,7 @@ Cron 스냅샷 직후 아래 조건을 점검해 **새로 생긴 것만 1회** �
 ## API 요약
 | 메서드 | 경로 | 인증 | 설명 |
 |---|---|---|---|
-| GET | / | – | 대시보드 (Redis에서 서빙) |
+| GET | / | – | 대시보드 (`public/index.html`) |
 | GET/PUT | /api/page | PUT만 Bearer | 대시보드 HTML 조회/게시 |
 | GET | /api/prices?codes=a,b | – | 네이버 현재가 (20초 캐시) |
 | POST | /api/auth {password, remember} | – | 토큰 발급 — 12시간(remember면 30일). IP당 15분 5회 · 전체 1시간 50회 실패면 429 |
