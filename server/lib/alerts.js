@@ -4,7 +4,12 @@
 import { redis, ensureCloses, todayKST, nowKST } from './store.js';
 
 const SITE = process.env.SITE_URL || 'https://wealth.octud.com';
-const DEF_RULES = { relT: 0.25, absT: 0.05 }; // 과세계좌 기본값 — 대시보드가 로그인 때 state.rules에 실제 값을 동기화
+// 과세계좌 밴드 (2026-11-23) — 자산군 절대 %p 밴드(현금성 없음) · 종목 ±5%p(ETF 2개 이상 자산군) · 근접 80%는 알림 없음(화면만)
+// 대시보드가 로그인 때 state.rules {v:2, band, item, near}를 동기화. 옛 형식(relT·absT)이면 기본값 사용
+const DEF_RULES = { band: { '주식': 0.07, '대체': 0.05, '채권': 0.07 }, item: 0.05 };
+const GNAME = g => g === '대체' ? '금' : g;
+// 정기 리밸런싱 = 사업연도(12월 결산) 초 1월 — 대시보드 annualDueDate와 같은 식
+export function annualDueDate(last, today) { const y = Number(String(last || '2000').slice(0, 4)) || 2000; let due = (y + 1) + '-01-02'; if (due <= today && Number(today.slice(5, 7)) >= 11) due = (Number(today.slice(0, 4)) + 1) + '-01-02'; return due; }
 const DD_STEPS = [-0.05, -0.1, -0.15, -0.2];
 const pct = (x, d = 1) => (x * 100).toFixed(d) + '%';
 const spct = (x, d = 1) => (x >= 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
@@ -40,14 +45,21 @@ export async function evaluate(state) {
 
   // ① 자산군 밴드 — ETF 평가액 기준(예수금 제외). 대시보드 리밸런싱 탭과 같은 판정
   const total = assets.reduce((t, a) => t + ev(a), 0);
-  const relT = Number(state.rules?.relT) || DEF_RULES.relT, absT = Number(state.rules?.absT) || DEF_RULES.absT;
+  const band = state.rules?.band && typeof state.rules.band === 'object' ? state.rules.band : DEF_RULES.band, itemB = Number(state.rules?.item) || DEF_RULES.item;
   const G = {};
-  for (const a of assets) { const g = G[a.group] || (G[a.group] = { ev: 0, target: 0 }); g.ev += ev(a); g.target += Number(a.target) || 0; }
+  for (const a of assets) { const g = G[a.group] || (G[a.group] = { ev: 0, target: 0, n: 0 }); g.ev += ev(a); g.target += Number(a.target) || 0; g.n++; }
   if (total > 0) for (const [name, g] of Object.entries(G)) {
-    if (!g.target) continue;
-    const cur = g.ev / total, dev = cur - g.target, rd = dev / g.target;
-    out.push({ key: 'trig:' + name, active: Math.abs(dev) > absT || Math.abs(rd) > relT, title: `${name} 자산군이 허용 범위를 넘었습니다`,
-      text: `현재 ${pct(cur)} · 목표 ${pct(g.target)} (${spct(dev)}p, 상대 ${spct(rd, 0)}). 룰 5: 발동 자산군만 목표 비중으로 되돌립니다 — 리밸런싱 탭 체크리스트 "발동 자산군만".` });
+    const b = Number(band[name]);
+    if (!g.target || !b) continue; // 현금성 = 밴드 없음
+    const cur = g.ev / total, dev = cur - g.target;
+    out.push({ key: 'trig:' + name, active: Math.abs(dev) > b, title: `${GNAME(name)} 자산군 밴드 이탈`,
+      text: `현재 ${pct(cur)} · 목표 ${pct(g.target)} (${spct(dev)}p, 밴드 ±${(b * 100).toFixed(0)}%p). 룰 5: 이탈한 것만 목표로 되돌립니다 — 리밸런싱 탭 체크리스트 "이탈만 조정".` });
+  }
+  if (total > 0) for (const a of assets) {
+    if ((G[a.group]?.n || 0) < 2 || !Number(a.target)) continue; // 종목 밴드는 ETF 2개 이상 자산군만
+    const cur = ev(a) / total, dev = cur - Number(a.target);
+    out.push({ key: 'item:' + a.code, active: Math.abs(dev) > itemB, title: `${a.name || a.code} 종목 밴드 이탈`,
+      text: `현재 ${pct(cur)} · 목표 ${pct(Number(a.target))} (${spct(dev)}p, 종목 밴드 ±${(itemB * 100).toFixed(0)}%p). 리밸런싱 탭 체크리스트 "이탈만 조정".` });
   }
 
   // ② 고점 대비 · 하루 하락 — 지금 보유 수량 × 수정종가(분배금 포함) + 예수금, 최근 1년. 입금·매매 영향 없음
@@ -67,7 +79,7 @@ export async function evaluate(state) {
       for (const st of steps) out.push({ key: 'dd:' + st, dd: true, active: dd <= st, rearm: dd > st + 0.03, title: `현재 보유 기준 고점 대비 ${spct(dd)}`,
         text: `고점 ${fmtD(pk.d)} → ${fmtD(now.d)} 종가 (지금 보유 수량, 분배금 포함) · 대시보드 나침반 탭의 고점 대비는 시간가중 기준이라 값이 다를 수 있음.` });
       out.push({ key: 'day:' + now.d, active: day <= -0.03, rearm: false, title: `하루 ${spct(day)} 하락 (현재 보유 기준)`,
-        text: `${fmtD(prev.d)} → ${fmtD(now.d)} 종가 · 룰 3: 트리거는 월 1회 확인, 장중·일간 변동으로는 매매하지 않음.` });
+        text: `${fmtD(prev.d)} → ${fmtD(now.d)} 종가 · 룰 3: 매매는 밴드를 넘을 때만 — 하루 변동으로는 매매하지 않음.` });
     }
   }
 
@@ -76,13 +88,18 @@ export async function evaluate(state) {
     out.push({ key: 'prop:' + d.id, active: today >= d.due, rearm: false, title: '비중 변경 제안 30일 경과 — 다시 판단할 때',
       text: `${fmtD(d.date)} ${d.who || '팀'}: "${d.text}". 지금도 같은 이유인지 확인하고 대시보드 결정 기록에서 반영 또는 철회하세요.` });
 
-  // ④ 정기 리밸런싱 — 7일 전 · 도래
+  // ④ 정기 리밸런싱 — 사업연도 초(1월) 7일 전 · 도래 / 12월 1일 사업연도 말 손실 상계 점검
   if (state.lastRebalance) {
-    const due = addDays(state.lastRebalance, 365), left = dayN(due) - dayN(today);
+    const due = annualDueDate(state.lastRebalance, today), left = dayN(due) - dayN(today);
     out.push({ key: 'annual7:' + state.lastRebalance, active: left <= 7 && left > 0, rearm: false, title: `정기 리밸런싱 ${left}일 전`,
       text: `예정 ${fmtD(due)}. 리밸런싱 탭 체크리스트 "전체 목표 복귀"로 주문 수량을 미리 확인하세요.` });
     out.push({ key: 'annual:' + state.lastRebalance, active: left <= 0, rearm: false, title: '정기 리밸런싱 시점입니다',
-      text: `마지막 ${fmtD(state.lastRebalance)} · 365일 경과. 룰 6: 전 종목을 목표 비중으로 되돌린 뒤 "체결 반영"으로 기준일을 갱신합니다.` });
+      text: `마지막 ${fmtD(state.lastRebalance)} · 사업연도 초. 룰 6: 전 종목을 목표 비중으로 되돌린 뒤 "체결 반영"으로 기준일을 갱신합니다.` });
+  }
+  if (today.slice(5, 7) === '12') {
+    const loss = assets.filter(a => Number(a.held) > 0 && Number(a.avg) > 0 && Number(a.price) < Number(a.avg));
+    out.push({ key: 'yearend:' + today.slice(0, 4), active: loss.length > 0, rearm: false, title: '사업연도 말 손실 상계 점검',
+      text: `평가손실 ${loss.map(a => a.name || a.code).join(', ')}. 룰 6: 올해 실현이익이 있으면 12월 안에 손실 종목을 팔아(같은 자산군의 다른 ETF로 갈아타기 가능) 상계 — 결정 기록에 먼저 남기고, 세무사 확인 전제.` });
   }
 
   // ⑤ 예수금 3개월 분할 — 2·3회차 매수일 (1회차는 계획을 시작하는 날 화면에서 바로 진행)

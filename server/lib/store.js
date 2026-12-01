@@ -1,6 +1,6 @@
 // 공용 모듈 — 저장소(Upstash Redis via Vercel Marketplace), 인증, 네이버 시세, 스냅샷
 import { Redis } from '@upstash/redis';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 export const redis = Redis.fromEnv(); // KV_REST_API_URL / KV_REST_API_TOKEN (Vercel이 자동 주입)
 
@@ -22,10 +22,17 @@ export const kst = () => new Date(Date.now() + 9 * 3600 * 1000);
 export const todayKST = () => kst().toISOString().slice(0, 10);
 export const nowKST = () => kst().toISOString().replace('T', ' ').slice(0, 19);
 
-export function makeToken() { return createHash('sha256').update(`${process.env.PASSWORD}::${process.env.SECRET}`).digest('hex'); }
+// 토큰 = 만료시각.서명 — 12시간(로그인 유지 30일). PASSWORD·SECRET을 바꾸면 모든 토큰이 무효
+const authKey = () => createHash('sha256').update(`${process.env.PASSWORD}::${process.env.SECRET}`).digest();
+const sign = p => createHmac('sha256', authKey()).update(p).digest('hex');
+export function makeToken(remember = false) { const p = String(Date.now() + (remember ? 30 * 864e5 : 12 * 3600e3)); return p + '.' + sign(p); }
 export function authed(req) {
   const h = req.headers.authorization || '';
-  return h.startsWith('Bearer ') && h.slice(7) === makeToken();
+  if (!h.startsWith('Bearer ')) return false;
+  const [p, sig] = h.slice(7).split('.');
+  if (!p || !sig || !(Number(p) > Date.now())) return false;
+  const want = sign(p);
+  return sig.length === want.length && timingSafeEqual(Buffer.from(sig), Buffer.from(want));
 }
 export function requireAuth(req, res) { if (authed(req)) return true; res.status(401).json({ error: 'unauthorized' }); return false; }
 
